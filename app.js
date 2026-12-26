@@ -346,7 +346,7 @@
 
     $('text').addEventListener('input', () => {
         const lines = $('text').value ? $('text').value.split('\n').length : 1;
-        $('text').rows = Math.max(4, Math.min(lines, 15));
+        $('text').rows = Math.max(1, Math.min(lines, 15));
     });
 
     $('compose').addEventListener('submit', async (event) => {
@@ -365,7 +365,7 @@
         const result = await send(payload);
         if (result) {
             $('text').value = '';
-            $('text').rows = 4;
+            $('text').rows = 1;
             state.reply = null;
             renderReply();
         }
