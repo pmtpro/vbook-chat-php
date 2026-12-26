@@ -351,7 +351,6 @@
         const email = cookieGet('vbook.user');
         const loggedIn = email !== '';
         $('compose').hidden = !loggedIn;
-        $('logout').hidden = !loggedIn;
         $('login').hidden = loggedIn;
         $('status').textContent = loggedIn ? email : 'Bạn chưa đăng nhập!';
     }

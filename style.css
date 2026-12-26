@@ -78,6 +78,10 @@ textarea {
     cursor: pointer;
 }
 
+.compose .btn {
+    padding: 4px 8px;
+}
+
 .btn.blue {
     border-color: #2f80ed;
     background: #2f80ed;
@@ -89,8 +93,7 @@ textarea {
 }
 
 .btn.outline {
-    margin-bottom: 12px;
-    padding: 4px 10px;
+    margin-left: auto;
     border-color: #e04a4a;
     background: #fff;
     color: #e04a4a;
