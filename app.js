@@ -51,11 +51,11 @@
         document.cookie = cookie;
     }
 
-    function setStatus(text) {
+    function setStatus(text, persistent = false) {
         const node = $('status');
         node.textContent = text;
         clearTimeout(statusTimer);
-        if (text) {
+        if (text && !persistent) {
             statusTimer = setTimeout(() => {
                 node.textContent = '';
             }, 5000);
@@ -78,23 +78,16 @@
     }
 
     async function fetchJSON(url, options = {}) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 30000);
-        try {
-            const response = await fetch(url, {
-                credentials: 'same-origin',
-                cache: 'no-store',
-                signal: controller.signal,
-                ...options,
-            });
-            const data = await response.json().catch(() => null);
-            if (!data || typeof data !== 'object') {
-                throw new Error('bad response');
-            }
-            return data;
-        } finally {
-            clearTimeout(timer);
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            ...options,
+        });
+        const data = await response.json().catch(() => null);
+        if (!data || typeof data !== 'object') {
+            throw new Error('bad response');
         }
+        return data;
     }
 
     function updatePager(hasMore) {
@@ -315,15 +308,15 @@
         }
 
         state.sending = true;
-        setStatus('Đang gửi...');
+        const image = payload instanceof FormData;
+        $('upload').disabled = true;
+        $('compose').querySelector('button[type="submit"]').disabled = true;
+        setStatus(image ? 'Đang gửi ảnh...' : 'Đang gửi...', true);
 
         try {
             const data = await fetchJSON('api.php?action=send', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                body: new URLSearchParams(payload),
+                body: image ? payload : new URLSearchParams(payload),
             });
 
             if (!data.ok) {
@@ -331,13 +324,15 @@
                 return null;
             }
 
-            setStatus('');
+            setStatus(image ? 'Đã gửi ảnh' : '');
             return data;
         } catch (err) {
             setStatus('Gửi thất bại');
             return null;
         } finally {
             state.sending = false;
+            $('upload').disabled = false;
+            $('compose').querySelector('button[type="submit"]').disabled = false;
             clearTimeout(state.timer);
             loadFeed(false);
         }
@@ -387,8 +382,8 @@
                 return;
             }
 
-            if (file.size > 10 * 1024 * 1024) {
-                setStatus('Ảnh tối đa 10MB');
+            if (file.size > 100 * 1024 * 1024) {
+                setStatus('Ảnh tối đa 100MB');
                 return;
             }
 
@@ -396,35 +391,9 @@
                 return;
             }
 
-            setStatus('Đang up ảnh...');
             const form = new FormData();
             form.append('image', file);
-
-            try {
-                const uploaded = await fetchJSON('upload.php', {
-                    method: 'POST',
-                    body: form,
-                });
-
-                if (!uploaded.ok) {
-                    setStatus(uploaded.msg || 'Upload thất bại');
-                    return;
-                }
-
-                const result = await send({
-                    image: JSON.stringify({
-                        url: uploaded.url,
-                        width: uploaded.width,
-                        height: uploaded.height,
-                    }),
-                });
-
-                if (result) {
-                    setStatus('Đã gửi ảnh');
-                }
-            } catch (err) {
-                setStatus('Upload thất bại');
-            }
+            await send(form);
         });
 
         input.click();
