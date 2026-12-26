@@ -264,7 +264,9 @@
             schedule(1000);
         } catch (err) {
             state.failures += 1;
-            setStatus('Không tải được tin nhắn, thử lại...');
+            if (!state.sending) {
+                setStatus('Không tải được tin nhắn, thử lại...');
+            }
             schedule(state.failures > 2 ? 5000 : 2000);
         }
     }
@@ -302,6 +304,24 @@
         body.textContent = text.length > 128 ? text.slice(0, 128) + '...' : text;
     }
 
+    function sendImage(url, payload) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', url);
+            xhr.responseType = 'json';
+            xhr.upload.onprogress = (event) => {
+                if (event.lengthComputable && event.total > 0) {
+                    const percent = Math.floor(event.loaded * 100 / event.total);
+                    setStatus(`Đang tải ảnh lên... ${percent}%`, true);
+                }
+            };
+            xhr.upload.onload = () => setStatus('Đã tải lên 100% · Đang gửi vào vBook...', true);
+            xhr.onload = () => resolve(xhr.response);
+            xhr.onerror = xhr.onabort = reject;
+            xhr.send(payload);
+        });
+    }
+
     async function send(payload) {
         if (state.sending) {
             return null;
@@ -311,16 +331,16 @@
         const image = payload instanceof FormData;
         $('upload').disabled = true;
         $('compose').querySelector('button[type="submit"]').disabled = true;
-        setStatus(image ? 'Đang gửi ảnh...' : 'Đang gửi...', true);
+        setStatus(image ? 'Đang tải ảnh lên... 0%' : 'Đang gửi...', true);
 
         try {
-            const data = await fetchJSON('api.php?action=send', {
-                method: 'POST',
-                body: image ? payload : new URLSearchParams(payload),
-            });
+            const url = 'api.php?action=send';
+            const data = image
+                ? await sendImage(url, payload)
+                : await fetchJSON(url, { method: 'POST', body: new URLSearchParams(payload) });
 
-            if (!data.ok) {
-                setStatus(data.msg || 'Gửi thất bại');
+            if (!data?.ok) {
+                setStatus(data?.msg || 'Gửi thất bại');
                 return null;
             }
 
