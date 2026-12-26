@@ -266,8 +266,9 @@ p {
 
 .chat-image img {
     display: block;
-    max-width: 60%;
-    max-height: 360px;
+    width: auto;
+    max-width: 100%;
+    max-height: 320px;
     height: auto;
     margin: 0 auto;
 }
@@ -305,9 +306,5 @@ p {
 
     .login .actions {
         grid-column: 1 / -1;
-    }
-
-    .chat-image img {
-        max-width: 90%;
     }
 }
