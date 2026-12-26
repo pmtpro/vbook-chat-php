@@ -6,12 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: http:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>vBook Chat</title>
 <link rel="stylesheet" href="style.css">
-<script src="app.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </head>
 <body>
 <main class="wrap">
-  <div id="status" class="status" role="status"></div>
-
   <div id="reply-preview" class="reply-preview" hidden>
     <blockquote>
       <b id="reply-name"></b>
@@ -36,6 +34,8 @@
       <button type="submit" class="btn red">Đăng nhập</button>
     </div>
   </form>
+
+  <div id="status" class="status" role="status"></div>
 
   <div id="feed" class="feed"></div>
 
