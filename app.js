@@ -348,11 +348,9 @@
     }
 
     function initAuth() {
-        const email = cookieGet('vbook.user');
-        const loggedIn = email !== '';
+        const loggedIn = cookieGet('vbook.user') !== '';
         $('compose').hidden = !loggedIn;
         $('login').hidden = loggedIn;
-        $('status').textContent = loggedIn ? email : 'Bạn chưa đăng nhập!';
     }
 
     $('text').addEventListener('input', () => {

@@ -27,7 +27,6 @@ body {
 }
 
 .status {
-    min-height: 1.4em;
     color: var(--muted);
     font-size: 12px;
 }
