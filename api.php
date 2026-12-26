@@ -31,7 +31,7 @@ function http(string $url, ?array $post = null, array $headers = [], bool $json 
     $ch = curl_init($url);
     $options = [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 30,
+        CURLOPT_TIMEOUT => 60,
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
