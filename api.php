@@ -31,8 +31,6 @@ function http(string $url, ?array $post = null, array $headers = [], bool $json 
     $ch = curl_init($url);
     $options = [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT => 10,
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
@@ -375,27 +373,11 @@ if ($action === 'send') {
     $email = (string) ($_COOKIE['vbook_user'] ?? '');
     $pass = (string) ($_COOKIE['vbook_pass'] ?? '');
     $text = trim((string) ($_POST['text'] ?? ''));
-    $image_raw = trim((string) ($_POST['image'] ?? ''));
-    $quote_id = trim((string) ($_POST['quote_id'] ?? ''));
-    $payload = null;
+    $image_path = '';
+    $is_image = isset($_FILES['image']) || str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-data');
 
-    if ($image_raw !== '') {
-        $image = json_decode($image_raw, true);
-        $url = is_array($image) ? (string) ($image['url'] ?? '') : '';
-
-        if (!preg_match('#^https?://#i', $url)) {
-            json_out(['ok' => false, 'msg' => 'Ảnh không hợp lệ'], 400);
-        }
-
-        $payload = [
-            'content' => json_encode([
-                'url' => $url,
-                'width' => max(0, (int) ($image['width'] ?? 0)),
-                'height' => max(0, (int) ($image['height'] ?? 0)),
-            ], JSON_UNESCAPED_SLASHES),
-            'type' => 1,
-        ];
-    } else {
+    if (!$is_image) {
+        $quote_id = trim((string) ($_POST['quote_id'] ?? ''));
         if ($text === '') {
             json_out(['ok' => false, 'msg' => 'Nội dung trống'], 400);
         }
@@ -420,26 +402,43 @@ if ($action === 'send') {
         json_out(['ok' => false, 'msg' => 'Bạn chưa đăng nhập'], 401);
     }
 
-    $res = http(API . '/chat', $payload, ['token: ' . $access]);
-
-    if ($res === null) {
-        json_out(['ok' => false, 'msg' => 'Lỗi mạng'], 502);
+    if ($is_image) {
+        require __DIR__ . '/upload.php';
+        $image = upload_image($image_path);
+        $payload = [
+            'content' => json_encode($image, JSON_UNESCAPED_SLASHES),
+            'type' => 1,
+        ];
     }
 
-    if ((int) ($res['code'] ?? 0) !== 200) {
-        $access = token($email, $pass, true);
+    $sent = false;
+    try {
+        $res = http(API . '/chat', $payload, ['token: ' . $access]);
 
-        if ($access !== '') {
-            $res = http(API . '/chat', $payload, ['token: ' . $access]);
+        if ($res !== null && (int) ($res['code'] ?? 0) !== 200) {
+            $access = token($email, $pass, true);
+
+            if ($access !== '') {
+                $res = http(API . '/chat', $payload, ['token: ' . $access]);
+            }
+        }
+
+        $sent = is_array($res) && empty($res['http']) && (int) ($res['code'] ?? 0) === 200;
+    } finally {
+        if (!$sent && $image_path !== '' && !@unlink($image_path)) {
+            error_log('Không thể xóa ảnh gửi thất bại: ' . $image_path);
         }
     }
 
-    if (is_array($res) && empty($res['http']) && (int) ($res['code'] ?? 0) === 200) {
+    if ($sent) {
+        if ($is_image) {
+            clean_uploads();
+        }
         @unlink(__DIR__ . '/cache/feed-1.json');
         json_out(['ok' => true]);
     }
 
-    json_out(['ok' => false, 'msg' => 'Gửi thất bại'], 502);
+    json_out(['ok' => false, 'msg' => $res === null ? 'Lỗi mạng' : 'Gửi thất bại'], 502);
 }
 
 json_out(['ok' => false, 'msg' => 'Không tìm thấy'], 404);
