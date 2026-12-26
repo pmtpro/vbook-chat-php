@@ -12,13 +12,17 @@ const UA = 'Mozilla/5.0 (Linux; Android 10; Pixel 2 XL) AppleWebKit/537.36 (KHTM
 
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 
-function json_out(array $data, int $code = 200): void
+function json_out(array $data, int $code = 200, ?string $file = null): void
 {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
-    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($file !== null) {
+        @file_put_contents($file, $json);
+    }
+    echo $json;
     exit;
 }
 
@@ -63,47 +67,6 @@ function http(string $url, ?array $post = null, array $headers = [], bool $json 
     }
 
     return $status > 0 ? ['code' => $status, 'http' => true] : null;
-}
-
-function cache(string $key, callable $fn, int $ttl): ?array
-{
-    $dir = __DIR__ . '/cache';
-    $file = $dir . '/' . $key . '.json';
-    $fail = $file . '.fail';
-    $cached = null;
-
-    if (is_file($file)) {
-        $cached = json_decode((string) @file_get_contents($file), true);
-        $cached = is_array($cached) ? $cached : null;
-
-        if ($cached !== null && time() - (int) @filemtime($file) < $ttl) {
-            return $cached;
-        }
-    }
-
-    if (is_file($fail) && time() - (int) @filemtime($fail) < 5) {
-        return $cached;
-    }
-
-    $data = $fn();
-
-    if (is_array($data)) {
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
-        }
-        @file_put_contents(
-            $file,
-            json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),
-            LOCK_EX
-        );
-        @unlink($fail);
-
-        return $data;
-    }
-
-    @touch($fail);
-
-    return $cached;
 }
 
 function content(?string $html): string
@@ -232,8 +195,7 @@ function token(string $email, string $pass, bool $force = false): string
 
         @file_put_contents(
             $file,
-            json_encode($db, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            LOCK_EX
+            json_encode($db, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         );
         @chmod($file, 0600);
 
@@ -295,18 +257,24 @@ if ($action === 'feed') {
     }
 
     $page = max(1, min(15000, (int) ($_GET['page'] ?? 1)));
-    $raw = cache('feed-' . $page, function () use ($page) {
-        $res = http('https://vbookapp.com/api/chat?page=' . $page);
+    $file = __DIR__ . '/cache/feed-' . $page . '.json';
+    $cached = json_decode((string) @file_get_contents($file), true);
 
-        return is_array($res) && is_array($res['data'] ?? null) ? $res : null;
-    }, 10);
-
-    if (!is_array($raw) || !isset($raw['data']) || !is_array($raw['data'])) {
-        json_out(['ok' => false, 'msg' => 'Không tải được tin nhắn'], 502);
+    $valid = is_array($cached['groups'] ?? null) || is_array($cached['data'] ?? null);
+    $raw = null;
+    if (!$valid || time() - (int) @filemtime($file) >= 10) {
+        $raw = http(API . '/chat?page=' . $page);
     }
 
-    $cache_file = __DIR__ . '/cache/feed-' . $page . '.json';
-    $stale = is_file($cache_file) && time() - (int) @filemtime($cache_file) >= 10;
+    if (!is_array($raw['data'] ?? null) || (int) ($raw['code'] ?? 200) !== 200) {
+        if (is_array($cached['groups'] ?? null)) {
+            json_out($cached);
+        }
+
+        $raw = ['data' => is_array($cached['data'] ?? null) ? $cached['data'] : []];
+        $file = null;
+    }
+
     $groups = [];
     $last_user_id = null;
 
@@ -394,10 +362,9 @@ if ($action === 'feed') {
     json_out([
         'ok' => true,
         'page' => $page,
-        'stale' => $stale,
         'has_more' => count($raw['data']) >= 24,
         'groups' => $groups,
-    ]);
+    ], file: $file);
 }
 
 if ($action === 'send') {
@@ -469,7 +436,6 @@ if ($action === 'send') {
 
     if (is_array($res) && empty($res['http']) && (int) ($res['code'] ?? 0) === 200) {
         @unlink(__DIR__ . '/cache/feed-1.json');
-        @unlink(__DIR__ . '/cache/feed-1.json.fail');
         json_out(['ok' => true]);
     }
 

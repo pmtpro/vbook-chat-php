@@ -261,10 +261,6 @@
 
             state.failures = 0;
 
-            if (data.stale) {
-                setStatus('Đang dùng dữ liệu cũ do lỗi mạng');
-            }
-
             const signature = signatureOf(data.groups || []);
             if (signature !== state.signature) {
                 state.signature = signature;
