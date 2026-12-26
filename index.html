@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: http:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>vBook Chat</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <div id="status" class="status" role="status"></div>
+
+  <div id="reply-preview" class="reply-preview" hidden>
+    <blockquote>
+      <b id="reply-name"></b>
+      <div id="reply-body"></div>
+    </blockquote>
+    <button id="reply-cancel" type="button" class="btn small">Hủy</button>
+  </div>
+
+  <form id="compose" class="compose" hidden>
+    <textarea id="text" rows="4" maxlength="5000" placeholder="Nội dung..."></textarea>
+    <div class="actions">
+      <button type="submit" class="btn">Chat</button>
+      <button type="button" id="upload" class="btn blue">Gửi ảnh</button>
+    </div>
+  </form>
+
+  <form id="login" class="login" hidden>
+    <input id="email" type="email" placeholder="email" autocomplete="username">
+    <input id="password" type="password" placeholder="password" autocomplete="current-password">
+    <div class="actions">
+      <button type="submit" class="btn red">Đăng nhập</button>
+    </div>
+  </form>
+
+  <button id="logout" type="button" class="btn outline" hidden>Đăng xuất</button>
+
+  <div id="feed" class="feed"></div>
+
+  <nav class="pager">
+    <a id="prev" href="?page=1">« Trước</a>
+    <span id="page-label">Trang 1</span>
+    <a id="next" href="?page=2">Sau »</a>
+  </nav>
+</main>
+</body>
+</html>
