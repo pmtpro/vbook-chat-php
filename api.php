@@ -2,10 +2,6 @@
 
 ini_set('display_errors', '0');
 
-if (PHP_VERSION_ID < 80100) {
-    json_out(['ok' => false, 'msg' => 'Yêu cầu PHP >= 8.1'], 500);
-}
-
 const API = 'https://vbookapp.com/api';
 const GOOGLE = 'https://www.googleapis.com/identitytoolkit/v3/relyingparty/verifyPassword';
 const FIREBASE_KEY = 'AIzaSyCxYQY55Re7J0K1NfAdUQPwv3ydvh-EUQY';
@@ -353,6 +349,10 @@ function clean_uploads(): void
             @unlink($old);
         }
     }
+}
+
+if (PHP_VERSION_ID < 80100) {
+    json_out(['ok' => false, 'msg' => 'Yêu cầu PHP >= 8.1'], 500);
 }
 
 $action = (string) ($_GET['action'] ?? '');
